@@ -91,17 +91,17 @@ function writeHeaders(res, headers) {
   });
 }
 
-export default async function vercelHandler(req, res) {
-  const handler = await handlerPromise;
-  const body = await readRequestBody(req);
-  const request = createFetchRequest(req, body);
-
-  const response = await handler.fetch(
-    request,
-    { ASSETS: { fetch: fetchAsset } },
-    { passThroughOnException() {}, waitUntil() {} },
+function isStaticAssetRequest(pathname) {
+  return (
+    pathname.startsWith("/_next/static/") ||
+    Object.prototype.hasOwnProperty.call(
+      contentTypes,
+      extname(pathname).toLowerCase(),
+    )
   );
+}
 
+function sendFetchResponse(req, res, response) {
   res.statusCode = response.status;
   writeHeaders(res, response.headers);
 
@@ -111,4 +111,25 @@ export default async function vercelHandler(req, res) {
   }
 
   Readable.fromWeb(response.body).pipe(res);
+}
+
+export default async function vercelHandler(req, res) {
+  const handler = await handlerPromise;
+  const body = await readRequestBody(req);
+  const request = createFetchRequest(req, body);
+  const url = new URL(request.url);
+
+  if (isStaticAssetRequest(url.pathname)) {
+    const assetResponse = await fetchAsset(request);
+    sendFetchResponse(req, res, assetResponse);
+    return;
+  }
+
+  const response = await handler.fetch(
+    request,
+    { ASSETS: { fetch: fetchAsset } },
+    { passThroughOnException() {}, waitUntil() {} },
+  );
+
+  sendFetchResponse(req, res, response);
 }

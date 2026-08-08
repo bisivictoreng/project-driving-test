@@ -333,6 +333,15 @@ h2 {
   border-radius: 8px;
 }
 
+.category-icon::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border-right: 4px solid #fff;
+  border-bottom: 4px solid #fff;
+  transform: rotate(45deg) translate(-2px, -2px);
+}
+
 .choice-card {
   text-align: left;
   background: #fff;

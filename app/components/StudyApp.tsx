@@ -351,7 +351,7 @@ function CategoryGrid({ studiedSet }: { studiedSet: Set<string> }) {
         const href = categoryItem.id === "road-signs" ? "/road-signs" : `/${categoryItem.id}`;
         return (
         <a className="category-card" href={href} key={categoryItem.id}>
-            <span className="category-icon">{categoryItem.title.slice(0, 2)}</span>
+            <span className="category-icon" aria-hidden="true" />
             <strong>{categoryItem.title}</strong>
             <p>{categoryItem.description}</p>
             <small>{questions.length} questions - {formatProgress(studied, questions.length)}</small>
@@ -359,7 +359,7 @@ function CategoryGrid({ studiedSet }: { studiedSet: Set<string> }) {
       );
     })}
       <a className="category-card accent" href="/practice">
-        <span className="category-icon">RP</span>
+        <span className="category-icon" aria-hidden="true" />
         <strong>Random Practice</strong>
         <p>Mix all categories without repeating questions in the same session.</p>
         <small>{allQuestions.length} available questions</small>
@@ -382,7 +382,7 @@ function RoadSigns({ studiedSet }: { studiedSet: Set<string> }) {
           const studied = questions.filter((question) => studiedSet.has(question.id)).length;
           return (
             <a className="category-card" href={`/road-signs/${topic.id}`} key={topic.id}>
-              <span className="category-icon">{topic.title.slice(0, 2)}</span>
+              <span className="category-icon" aria-hidden="true" />
               <strong>{topic.title}</strong>
               <p>{questions.length} questions</p>
               <small>{formatProgress(studied, questions.length)}</small>

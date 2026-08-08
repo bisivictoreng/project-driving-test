@@ -40,5 +40,6 @@ yarn-error.log*
 /work/
 /.pnpm-store/
 /tmp/
+/public/_next/
 /.dev-server*.log
 /tsconfig.tsbuildinfo
