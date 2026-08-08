@@ -46,6 +46,11 @@ button {
   cursor: pointer;
 }
 
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 .app-shell {
   min-height: 100vh;
 }
@@ -106,13 +111,20 @@ button {
 
 .nav-links a,
 .shuffle-toggle,
-.filter {
+.filter,
+.menu-button {
   border: 1px solid var(--line);
   background: #fff;
   color: var(--ink);
   border-radius: 999px;
   padding: 9px 13px;
   font-size: 14px;
+}
+
+.menu-button {
+  display: none;
+  justify-self: end;
+  font-weight: 800;
 }
 
 .shuffle-toggle {
@@ -448,6 +460,12 @@ textarea {
   gap: 8px;
 }
 
+.search-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+
 .filter-row {
   display: flex;
   flex-wrap: wrap;
@@ -478,6 +496,15 @@ textarea {
   text-transform: capitalize;
 }
 
+.empty-note {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--muted);
+  font-weight: 800;
+}
+
 @keyframes reveal {
   from {
     opacity: 0;
@@ -491,14 +518,31 @@ textarea {
 
 @media (max-width: 860px) {
   .topbar {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr auto;
+  }
+
+  .menu-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .nav-links {
+    display: none;
+    grid-column: 1 / -1;
     justify-content: start;
     overflow-x: auto;
     flex-wrap: nowrap;
     padding-bottom: 4px;
+  }
+
+  .topbar.menu-open .nav-links {
+    display: flex;
+  }
+
+  .shuffle-toggle {
+    grid-column: 1 / -1;
+    justify-self: start;
   }
 
   .hero {
@@ -523,8 +567,10 @@ textarea {
 
 @media (max-width: 520px) {
   .hero-actions,
-  .answer-actions {
+  .answer-actions,
+  .search-control {
     display: grid;
+    grid-template-columns: 1fr;
   }
 
   .primary-button,

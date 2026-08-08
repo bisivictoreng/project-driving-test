@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import {
   allQuestions,
   categories,
@@ -31,6 +30,7 @@ type StoredState = {
   last?: {
     title: string;
     href: string;
+    index: number;
     current: number;
     total: number;
   };
@@ -210,21 +210,32 @@ function TopNav({
   shuffle: boolean;
   onShuffle: (shuffle: boolean) => void;
 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
   return (
-    <header className="topbar">
-      <Link className="brand" href="/">
+    <header className={menuOpen ? "topbar menu-open" : "topbar"}>
+      <a className="brand" href="/">
         <span className="brand-mark">L</span>
         <span>
           <strong>Irish Driving Test Practice</strong>
           <small>Memorisation, not correction</small>
         </span>
-      </Link>
-      <nav className="nav-links" aria-label="Primary navigation">
-        <Link href="/categories">Categories</Link>
-        <Link href="/sign-library">Sign Library</Link>
-        <Link href="/flashcards">Flashcards</Link>
-        <Link href="/favourites">Favourites</Link>
-        <Link href="/review">Review</Link>
+      </a>
+      <button
+        className="menu-button"
+        type="button"
+        aria-expanded={menuOpen}
+        aria-controls="primary-navigation"
+        onClick={() => setMenuOpen((open) => !open)}
+      >
+        <span>{menuOpen ? "Close" : "Menu"}</span>
+      </button>
+      <nav id="primary-navigation" className="nav-links" aria-label="Primary navigation">
+        <a href="/categories">Categories</a>
+        <a href="/sign-library">Sign Library</a>
+        <a href="/flashcards">Flashcards</a>
+        <a href="/favourites">Favourites</a>
+        <a href="/review">Review</a>
       </nav>
       <label className="shuffle-toggle">
         <input
@@ -262,8 +273,8 @@ function Home({
             Irish driving test.
           </p>
           <div className="hero-actions">
-            <Link className="primary-button" href="/road-signs">Study Road Signs</Link>
-            <Link className="secondary-button" href="/practice">Random Practice</Link>
+            <a className="primary-button" href="/road-signs">Study Road Signs</a>
+            <a className="secondary-button" href="/practice">Random Practice</a>
           </div>
         </div>
         <div className="hero-panel" aria-label="Progress summary">
@@ -294,14 +305,14 @@ function Home({
             <h2>{stored.last.title}</h2>
             <p>Question {stored.last.current} of {stored.last.total}</p>
           </div>
-          <Link className="primary-button" href={stored.last.href}>Continue</Link>
+          <a className="primary-button" href={stored.last.href}>Continue</a>
         </section>
       ) : null}
 
       <section className="section-band">
         <div className="section-heading">
           <h2>Study by Category</h2>
-          <Link href="/categories">View all</Link>
+          <a href="/categories">View all</a>
         </div>
         <CategoryGrid studiedSet={studiedSet} />
       </section>
@@ -339,20 +350,20 @@ function CategoryGrid({ studiedSet }: { studiedSet: Set<string> }) {
         const studied = questions.filter((question) => studiedSet.has(question.id)).length;
         const href = categoryItem.id === "road-signs" ? "/road-signs" : `/${categoryItem.id}`;
         return (
-        <Link className="category-card" href={href} key={categoryItem.id}>
+        <a className="category-card" href={href} key={categoryItem.id}>
             <span className="category-icon">{categoryItem.title.slice(0, 2)}</span>
             <strong>{categoryItem.title}</strong>
             <p>{categoryItem.description}</p>
             <small>{questions.length} questions - {formatProgress(studied, questions.length)}</small>
-        </Link>
+        </a>
       );
     })}
-      <Link className="category-card accent" href="/practice">
+      <a className="category-card accent" href="/practice">
         <span className="category-icon">RP</span>
         <strong>Random Practice</strong>
         <p>Mix all categories without repeating questions in the same session.</p>
         <small>{allQuestions.length} available questions</small>
-      </Link>
+      </a>
     </div>
   );
 }
@@ -370,12 +381,12 @@ function RoadSigns({ studiedSet }: { studiedSet: Set<string> }) {
           const questions = bySignTopic(topic.id);
           const studied = questions.filter((question) => studiedSet.has(question.id)).length;
           return (
-            <Link className="category-card" href={`/road-signs/${topic.id}`} key={topic.id}>
+            <a className="category-card" href={`/road-signs/${topic.id}`} key={topic.id}>
               <span className="category-icon">{topic.title.slice(0, 2)}</span>
               <strong>{topic.title}</strong>
               <p>{questions.length} questions</p>
               <small>{formatProgress(studied, questions.length)}</small>
-            </Link>
+            </a>
           );
         })}
       </div>
@@ -399,15 +410,18 @@ function PracticeSession({
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [answer, setAnswer] = useState("");
+  const [completed, setCompleted] = useState(false);
   const current = questions[index];
   const favouriteSet = useMemo(() => new Set(stored.favourites), [stored.favourites]);
   const reviewSet = useMemo(() => new Set(stored.review), [stored.review]);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
-      setIndex(0);
+      const requested = Number(new URLSearchParams(window.location.search).get("q") ?? "0");
+      setIndex(Number.isInteger(requested) && requested >= 0 && requested < questions.length ? requested : 0);
       setRevealed(false);
       setAnswer("");
+      setCompleted(false);
     });
     return () => window.cancelAnimationFrame(frame);
   }, [title, questions.length]);
@@ -416,7 +430,35 @@ function PracticeSession({
     return (
       <section className="page-section">
         <PageTitle eyebrow={subtitle ?? "Practice"} title={title} description="No questions are available here yet." />
-        <Link className="primary-button" href="/categories">Back to categories</Link>
+        <a className="primary-button" href="/categories">Back to categories</a>
+      </section>
+    );
+  }
+
+  if (completed) {
+    return (
+      <section className="practice-layout">
+        <a className="back-link" href="/categories">Back</a>
+        <article className="question-card completion-card">
+          <p className="eyebrow">{subtitle ?? current.category.replaceAll("-", " ")}</p>
+          <h1>Practice Completed</h1>
+          <p>You have revealed all answers in this session. No score was recorded.</p>
+          <div className="answer-actions">
+            <button
+              className="primary-button"
+              type="button"
+              onClick={() => {
+                setIndex(0);
+                setRevealed(false);
+                setAnswer("");
+                setCompleted(false);
+              }}
+            >
+              Restart Practice
+            </button>
+            <a className="secondary-button" href="/categories">Choose another category</a>
+          </div>
+        </article>
       </section>
     );
   }
@@ -428,7 +470,8 @@ function PracticeSession({
       studied,
       last: {
         title,
-        href: typeof window === "undefined" ? "/" : window.location.pathname,
+        href: typeof window === "undefined" ? "/" : `${window.location.pathname}?q=${index}`,
+        index,
         current: index + 1,
         total: questions.length,
       },
@@ -444,14 +487,25 @@ function PracticeSession({
   }
 
   function nextQuestion() {
-    setIndex((index + 1) % questions.length);
+    if (index >= questions.length - 1) {
+      setCompleted(true);
+      return;
+    }
+    setIndex(index + 1);
     setRevealed(false);
     setAnswer("");
   }
 
+  function previousQuestion() {
+    setIndex(Math.max(index - 1, 0));
+    setRevealed(false);
+    setAnswer("");
+    setCompleted(false);
+  }
+
   return (
     <section className="practice-layout">
-      <Link className="back-link" href="/categories">Back</Link>
+      <a className="back-link" href="/categories">Back</a>
       <div className="practice-header">
         <div>
           <p className="eyebrow">{subtitle ?? current.category.replaceAll("-", " ")}</p>
@@ -482,6 +536,9 @@ function PracticeSession({
             <span>Correct answer</span>
             <p>{current.answer}</p>
             <div className="answer-actions">
+              <button className="secondary-button" type="button" onClick={previousQuestion} disabled={index === 0}>
+                Previous Question
+              </button>
               <button className="secondary-button" onClick={() => toggle("favourites")}>
                 {favouriteSet.has(current.id) ? "Remove Favourite" : "Add to Favourites"}
               </button>
@@ -564,6 +621,11 @@ function Flashcards({
     setRevealed(false);
   }
 
+  function previous() {
+    setIndex(Math.max(index - 1, 0));
+    setRevealed(false);
+  }
+
   return (
     <section className="practice-layout">
       <PageTitle eyebrow="Flashcards" title="Reveal and move on" description="No scoring, just memory practice." />
@@ -581,6 +643,9 @@ function Flashcards({
           </div>
         ) : null}
         <div className="answer-actions">
+          <button className="secondary-button" type="button" onClick={previous} disabled={index === 0}>
+            Previous
+          </button>
           {!revealed ? (
             <button className="primary-button" onClick={reveal}>Reveal Answer</button>
           ) : null}
@@ -610,13 +675,19 @@ function SignLibrary() {
       <div className="library-tools">
         <label>
           <span>Search road signs</span>
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="roundabout" />
+          <div className="search-control">
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="roundabout" />
+            <button className="secondary-button" type="button" onClick={() => setQuery("")} disabled={!query}>
+              Clear
+            </button>
+          </div>
         </label>
         <div className="filter-row" role="list" aria-label="Road sign filters">
           {roadSignTopics.map((topic) => (
             <button
               className={filter === topic.id ? "filter active" : "filter"}
               key={topic.id}
+              type="button"
               onClick={() => setFilter(topic.id)}
             >
               {topic.title.replace(" Signs", "")}
@@ -624,15 +695,19 @@ function SignLibrary() {
           ))}
         </div>
       </div>
-      <div className="sign-grid">
-        {filtered.map((question) => (
-          <article className="sign-card" key={question.id}>
-            {question.image ? <img src={question.image} alt={question.answer} /> : null}
-            <strong>{question.answer}</strong>
-            <small>{question.subcategory}</small>
-          </article>
-        ))}
-      </div>
+      {filtered.length ? (
+        <div className="sign-grid">
+          {filtered.map((question) => (
+            <article className="sign-card" key={question.id}>
+              {question.image ? <img src={question.image} alt={question.answer} /> : null}
+              <strong>{question.answer}</strong>
+              <small>{question.subcategory}</small>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p className="empty-note">No road signs match this search.</p>
+      )}
     </section>
   );
 }
