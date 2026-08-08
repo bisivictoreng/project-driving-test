@@ -203,6 +203,17 @@ def generate_signs():
             crop_save(page2, value, PUBLIC / "signs" / f"sign-{num:03d}.webp")
 
 
+def generate_signs():
+    # Use the audited recropper for road-sign sheets. The legacy fixed grid above
+    # is intentionally shadowed because it can include neighbouring signs/numbers.
+    from regenerate_road_sign_assets import PAGE1, PAGE2, generate_page1, generate_page2
+
+    page1 = Image.open(PAGE1).convert("RGB")
+    page2 = Image.open(PAGE2).convert("RGB")
+    generate_page1(page1)
+    generate_page2(page2)
+
+
 def generate_pdf_assets():
     page3 = Image.open(ROOT / "tmp" / "pdf-pages" / "material-03.png").convert("RGB")
     page9 = Image.open(ROOT / "tmp" / "pdf-pages" / "material-09.png").convert("RGB")
